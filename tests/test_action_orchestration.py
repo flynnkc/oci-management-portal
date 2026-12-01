@@ -2,8 +2,11 @@ import logging
 from datetime import timedelta
 from http import HTTPStatus
 from types import SimpleNamespace
+from unittest.mock import create_autospec
 
 import pytest
+from oci.ons import NotificationDataPlaneClient
+from oci.ons.models import UpdateSubscriptionDetails
 
 from modules.actions.delete.delete import Deleter
 from modules.actions.extend.extend import Extender
@@ -274,6 +277,42 @@ def make_deleter(clients=None):
     deleter.clients = clients or {}
     deleter.logger = logging.getLogger("tests.deleter")
     return deleter
+
+
+def test_ons_subscription_extend_uses_sdk_signature_and_preserves_tags():
+    client = create_autospec(NotificationDataPlaneClient, instance=True)
+    client.update_subscription.return_value = SimpleNamespace(status=HTTPStatus.OK)
+    extender = make_extender(
+        clients={"us-ashburn-1": SimpleNamespace(notification_data_plane_client=client)}
+    )
+    defined_tags = {"owner": {"team": "platform"}, "lifecycle": {"expires_on": "2026-01-01"}}
+    resource = {
+        "identifier": "ocid1.onssubscription.oc1.iad.example",
+        "resource_type": "OnsSubscription",
+        "region": "us-ashburn-1",
+    }
+
+    result = extender._extend_resource(
+        Extender.get_resource_type("OnsSubscription")(),
+        resource,
+        None,
+        "2026-08-08",
+        defined_tags,
+    )
+
+    assert result.status == HTTPStatus.OK
+    assert result.metadata["method"] == "sdk"
+    client.update_subscription.assert_called_once()
+    kwargs = client.update_subscription.call_args.kwargs
+    assert set(kwargs) == {"subscription_id", "update_subscription_details"}
+    assert kwargs["subscription_id"] == resource["identifier"]
+    details = kwargs["update_subscription_details"]
+    assert isinstance(details, UpdateSubscriptionDetails)
+    assert details.defined_tags == {
+        "owner": {"team": "platform"},
+        "lifecycle": {"expires_on": "2026-08-08"},
+    }
+    assert defined_tags["lifecycle"]["expires_on"] == "2026-01-01"
 
 
 class ExtendCustomResource(BaseResourceType):

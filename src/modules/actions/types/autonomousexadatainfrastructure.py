@@ -12,5 +12,5 @@ class AutonomousExadataInfrastructureResource(BaseResourceType):
     extend_client_attr = 'database_client'
     extend_method_name = 'update_autonomous_exadata_infrastructure'
     extend_identifier_param = 'autonomous_exadata_infrastructure_id'
-    extend_details_param = 'update_autonomous_exadata_infrastructure_details'
+    extend_details_param = 'update_autonomous_exadata_infrastructures_details'
     extend_details_cls = UpdateAutonomousExadataInfrastructureDetails

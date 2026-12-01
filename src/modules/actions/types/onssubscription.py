@@ -11,6 +11,6 @@ class OnsSubscriptionResource(BaseResourceType):
     extend_strategy = ActionStrategy.EXTEND_SDK_TAG
     extend_client_attr = 'notification_data_plane_client'
     extend_method_name = 'update_subscription'
-    extend_identifier_param = 'topic_id'
-    extend_details_param = 'topic_attributes_details'
+    extend_identifier_param = 'subscription_id'
+    extend_details_param = 'update_subscription_details'
     extend_details_cls = UpdateSubscriptionDetails
