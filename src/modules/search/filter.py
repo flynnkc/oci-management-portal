@@ -58,8 +58,8 @@ class ExpiryFilter(AbstractFilter):
 
             # Keep items with missing or invalid tags
             except (KeyError, ValueError) as e:
-                self.logger.warning('exception occurred on resource '
-                                    f'{item.identifier}: {e}')
+                self.logger.exception('exception occurred on resource '
+                                    f'{item.identifier}:')
 
         return response
 
