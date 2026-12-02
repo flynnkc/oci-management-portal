@@ -1,10 +1,12 @@
 import logging
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 from http import HTTPStatus
 from types import SimpleNamespace
 from unittest.mock import create_autospec
 
 import pytest
+from oci.core import VirtualNetworkClient
+from oci.core.models import UpdateVnicDetails
 from oci.ons import NotificationDataPlaneClient
 from oci.ons.models import UpdateSubscriptionDetails
 
@@ -995,3 +997,41 @@ def test_deleter_bulk_rejection_logs_warning(caplog):
     assert success is False
     assert result.status == HTTPStatus.BAD_REQUEST
     assert "Bulk move rejected by OCI" in caplog.text
+
+
+@pytest.mark.parametrize("resource_type", ["Vnic", "vnic", "VNIC"])
+def test_vnic_extend_updates_expiry_and_preserves_tags(resource_type):
+    client = create_autospec(VirtualNetworkClient, instance=True)
+    client.update_vnic.return_value = SimpleNamespace(status=HTTPStatus.OK)
+    extender = make_extender(
+        clients={"us-ashburn-1": SimpleNamespace(virtual_network_client=client)}
+    )
+    defined_tags = {
+        "owner": {"team": "platform"},
+        "lifecycle": {"expires_on": "2026-01-01", "policy": "standard"},
+    }
+    resource = {
+        "identifier": "ocid1.vnic.oc1.iad.example",
+        "resource_type": resource_type,
+        "region": "us-ashburn-1",
+        "defined_tags": defined_tags,
+    }
+
+    assert Extender.normalize_resource_type(resource_type) in Extender.supported_norm_keys()
+    result = extender.extend(resource)
+
+    assert result.status == HTTPStatus.OK
+    assert result.metadata["resource_type"] == "Vnic"
+    assert result.metadata["method"] == "sdk"
+    client.update_vnic.assert_called_once()
+    kwargs = client.update_vnic.call_args.kwargs
+    assert set(kwargs) == {"vnic_id", "update_vnic_details"}
+    assert kwargs["vnic_id"] == resource["identifier"]
+    details = kwargs["update_vnic_details"]
+    assert isinstance(details, UpdateVnicDetails)
+    expected_expiry = (datetime.now(timezone.utc).date() + extender.extend_period).isoformat()
+    assert details.defined_tags == {
+        "owner": {"team": "platform"},
+        "lifecycle": {"expires_on": expected_expiry, "policy": "standard"},
+    }
+    assert defined_tags["lifecycle"]["expires_on"] == "2026-01-01"
