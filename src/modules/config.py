@@ -1,5 +1,6 @@
 #!/usr/bin/python3.11
 
+from .oci_client import configure_client
 import logging
 
 from os import getenv, makedirs
@@ -340,7 +341,7 @@ class Configuration:
         cfg, signer = create_signer(authentication_type=self.get_auth_type(),
                                profile=self.get_profile(),
                                location=self.get_config_file())
-        client = identity.IdentityClient(cfg, signer=signer)
+        client = configure_client(identity.IdentityClient(cfg, signer=signer))
 
         response: Response = client.get_domain(self.get_idm_ocid())
         return response.data.url

@@ -1,4 +1,5 @@
 """Owner-only reports; the existing manager report remains a separate entry point."""
+from ..oci_client import configure_client
 import argparse
 import logging
 import os
@@ -26,8 +27,8 @@ def run(config, dry_run=False):
     cfg, signer = create_signer(config.get_auth_type(), profile=config.get_profile(),
                                 location=config.get_config_file())
     cfg = dict(cfg, region=region)
-    topics = OwnerTopics(NotificationControlPlaneClient(cfg, signer=signer),
-                        NotificationDataPlaneClient(cfg, signer=signer), compartment,
+    topics = OwnerTopics(configure_client(NotificationControlPlaneClient(cfg, signer=signer)),
+                        configure_client(NotificationDataPlaneClient(cfg, signer=signer)), compartment,
                         shared._env("OCI_MGMT_DASH_REPORT_OWNER_TOPIC_PREFIX", "gitdash-expiry"))
     costs, start, end = shared._load_report_costs(config)
     try:

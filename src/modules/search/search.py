@@ -1,5 +1,6 @@
 #!/usr/bin/python3.11
 
+from ..oci_client import configure_client
 import logging
 from collections.abc import Callable
 
@@ -200,7 +201,7 @@ class Search:
         return resource_list
 
     def set_regions(self, config: dict, **kwargs):
-        client = IdentityClient(config, **kwargs)
+        client = configure_client(IdentityClient(config, **kwargs))
         response = client.list_region_subscriptions(config['tenancy'])
 
         if response.status != 200:
@@ -231,8 +232,8 @@ class Search:
         config['region'] = region
         regional_signer = self._signer_for_region(region)
         if regional_signer:
-            return resource_search.ResourceSearchClient(config, signer=regional_signer)
-        return resource_search.ResourceSearchClient(config)
+            return configure_client(resource_search.ResourceSearchClient(config, signer=regional_signer))
+        return configure_client(resource_search.ResourceSearchClient(config))
 
     def _signer_for_region(self, region: str):
         if self.signer_factory is not None:

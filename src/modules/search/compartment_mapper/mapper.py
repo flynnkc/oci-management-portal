@@ -1,3 +1,4 @@
+from ...oci_client import configure_client
 import datetime as dt
 import logging
 
@@ -43,7 +44,7 @@ class CompartmentMapper:
         log_level: int | str = logging.INFO):
 
         self.logger = log_factory(__name__, log_level, handler)
-        self.client: IdentityClient = IdentityClient(config, signer=signer)
+        self.client: IdentityClient = configure_client(IdentityClient(config, signer=signer))
         self.tenancy: str = config['tenancy']
 
         # compartments keep a dict mapping compartment OCIDs to compartment definitions

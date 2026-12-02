@@ -1,5 +1,6 @@
 #!/usr/bin/python3.11
 
+from ..oci_client import configure_client
 import logging
 
 from collections.abc import Callable
@@ -84,14 +85,14 @@ class WorkRequestChaser:
         regional_config = dict(self.config)
         regional_config['region'] = region
         regional_signer = self._signer_for_region(region)
-        self.move_client[region] = work_requests.WorkRequestClient(
+        self.move_client[region] = configure_client(work_requests.WorkRequestClient(
             regional_config,
             signer=regional_signer
-        )
-        self.tag_client[region] = identity.IdentityClient(
+        ))
+        self.tag_client[region] = configure_client(identity.IdentityClient(
             regional_config,
             signer=regional_signer
-        )
+        ))
 
     def _signer_for_region(self, region: str) -> Any:
         """Return a signer that can call OCI in the requested region."""
@@ -126,10 +127,10 @@ class WorkRequestChaser:
             return self._home_region
 
         tenancy_id = self.config["tenancy"]
-        identity_client = identity.IdentityClient(
+        identity_client = configure_client(identity.IdentityClient(
             self.config,
             signer=self._signer_for_region(self._configured_region()),
-        )
+        ))
         tenancy = identity_client.get_tenancy(tenancy_id).data
         subscriptions = identity_client.list_region_subscriptions(tenancy_id).data
         for subscription in subscriptions:

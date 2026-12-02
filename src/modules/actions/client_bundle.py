@@ -1,3 +1,4 @@
+from ..oci_client import configure_client
 from copy import deepcopy
 from oci.analytics import AnalyticsClient
 from oci.apigateway import DeploymentClient, GatewayClient
@@ -81,3 +82,6 @@ class ClientBundle:
         self.container_instance_client = ContainerInstanceClient(cfg, signer=signer)
         self.service_connector_client = ServiceConnectorClient(cfg, signer=signer)
         self.waf_client = WafClient(cfg, signer=signer)
+
+        for client in vars(self).values():
+            configure_client(client)

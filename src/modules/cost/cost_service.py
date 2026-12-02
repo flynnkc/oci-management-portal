@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from ..oci_client import configure_client
 from collections import defaultdict
 from datetime import datetime, timezone
 from typing import Dict
@@ -35,11 +36,11 @@ class CostService:
         self.signer = signer
 
         # Keep upstream calls bounded so background refreshes fail fast under network issues.
-        self.client = oci.usage_api.UsageapiClient(
+        self.client = configure_client(oci.usage_api.UsageapiClient(
             config,
             signer=signer,
             retry_strategy=oci.retry.DEFAULT_RETRY_STRATEGY
-        )
+        ))
         self.client.base_client.set_region(home_region)
 
         self._cache_lock = Lock()

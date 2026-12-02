@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from ..oci_client import configure_client
 import argparse
 import logging
 import os
@@ -39,7 +40,7 @@ def _configured_regions(cfg: dict[str, Any], signer: Any, configured: str) -> li
     if configured:
         return _split_csv(configured)
 
-    client = IdentityClient(cfg, signer=signer)
+    client = configure_client(IdentityClient(cfg, signer=signer))
     response = client.list_region_subscriptions(cfg["tenancy"])
     return sorted(
         region.region_name
@@ -88,7 +89,7 @@ def _find_expired_resources(config: Configuration, logger: logging.Logger) -> li
     for region in regions:
         regional_cfg = dict(cfg)
         regional_cfg["region"] = region
-        client = resource_search.ResourceSearchClient(regional_cfg, signer=signer)
+        client = configure_client(resource_search.ResourceSearchClient(regional_cfg, signer=signer))
         next_page = None
 
         while True:
@@ -143,9 +144,9 @@ def _load_report_costs(config: Configuration):
     """Fetch all cost pages for the previous 30 complete UTC days."""
     cfg, signer = create_signer(config.get_auth_type(), profile=config.get_profile(),
                                 location=config.get_config_file())
-    subscriptions = IdentityClient(cfg, signer=signer).list_region_subscriptions(cfg["tenancy"]).data
+    subscriptions = configure_client(IdentityClient(cfg, signer=signer)).list_region_subscriptions(cfg["tenancy"]).data
     home_region = next(region.region_name for region in subscriptions if region.is_home_region)
-    client = usage_api.UsageapiClient(dict(cfg, region=home_region), signer=signer)
+    client = configure_client(usage_api.UsageapiClient(dict(cfg, region=home_region), signer=signer))
     end = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
     start = end - timedelta(days=30)
     details = usage_api.models.RequestSummarizedUsagesDetails(
@@ -188,7 +189,7 @@ def _add_compartment_names(config: Configuration, resources: list[dict[str, str]
     """Resolve each distinct compartment once; retain an identifiable fallback."""
     cfg, signer = create_signer(config.get_auth_type(), profile=config.get_profile(),
                                 location=config.get_config_file())
-    client = IdentityClient(cfg, signer=signer)
+    client = configure_client(IdentityClient(cfg, signer=signer))
     names: dict[str, str] = {}
     for item in resources:
         compartment_id = item.get("compartment_id", "")
@@ -300,7 +301,7 @@ def _publish_notification(config: Configuration, resources: list[dict[str, str]]
     client_kwargs = {"signer": signer}
     if endpoint:
         client_kwargs["service_endpoint"] = endpoint
-    client = NotificationDataPlaneClient(cfg, **client_kwargs)
+    client = configure_client(NotificationDataPlaneClient(cfg, **client_kwargs))
     response = client.publish_message(
         topic_id=topic_id,
         message_details=MessageDetails(title=title, body=body),

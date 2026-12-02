@@ -1,4 +1,5 @@
 #!/usr/bin/python3.11
+from ..oci_client import configure_client
 import inspect
 import logging
 import pkgutil
@@ -256,7 +257,7 @@ class BaseAction:
             return self._home_region
 
         signer = self._signer_for_config_region("resolve tenancy home region")
-        identity_client = oci.identity.IdentityClient(self.config, signer=signer)
+        identity_client = configure_client(oci.identity.IdentityClient(self.config, signer=signer))
         tenancy_id = self.config["tenancy"]
         tenancy = identity_client.get_tenancy(tenancy_id).data
         home_region_key = tenancy.home_region_key
@@ -279,7 +280,7 @@ class BaseAction:
         resource_compartment = resource.get("compartment_id")
 
         signer = self._signer_for_config_region("list identity domains")
-        identity_client = oci.identity.IdentityClient(self.config, signer=signer)
+        identity_client = configure_client(oci.identity.IdentityClient(self.config, signer=signer))
         domains = identity_client.list_domains(
             compartment_id=resource_compartment,
             lifecycle_state="ACTIVE",
@@ -296,8 +297,8 @@ class BaseAction:
             domain_config["region"] = domain_region
             domain_signer = self._signer_for_region(domain_region)
 
-            yield IdentityDomainsClient(
+            yield configure_client(IdentityDomainsClient(
                 domain_config,
                 signer=domain_signer,
                 service_endpoint=domain_endpoint,
-            )
+            ))
