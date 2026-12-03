@@ -1,4 +1,5 @@
 """Shared OCI SDK request attribution."""
+import platform
 
 from typing import Protocol, TypeVar
 
@@ -7,7 +8,10 @@ from oci.base_client import BaseClient
 
 from modules.version import __version__ as VERSION
 
-PORTAL_USER_AGENT = f"management-portal:{VERSION}:{OCI_VERSION}"
+PORTAL_USER_AGENT = (f"Oracle-PythonSDK/{OCI_VERSION} "
+                     f"(python {platform.python_version()}; "
+                     f"{platform.machine()}-{platform.system()}) "
+                     f"Management-Portal/{VERSION}")
 
 class OCIClient(Protocol):
     @property
